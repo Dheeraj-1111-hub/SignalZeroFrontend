@@ -1,0 +1,132 @@
+import { Incident } from '@/types/incident';
+
+export const mockIncidents: Incident[] = [
+  {
+    id: '1',
+    title: 'Structure Fire - Commercial Building',
+    type: 'Fire',
+    severity: 'critical',
+    status: 'dispatched',
+    source: 'sensor',
+    confidence: 94,
+    location: {
+      lat: 37.7849,
+      lng: -122.4094,
+      address: '350 Mission St, San Francisco',
+    },
+    description: 'Smoke detectors triggered on floors 12-14. Building evacuation in progress.',
+    reportedAt: new Date(Date.now() - 12 * 60000),
+    updatedAt: new Date(Date.now() - 2 * 60000),
+    responderEta: 3,
+    assignedResponders: ['Engine 7', 'Ladder 3', 'Battalion 2'],
+    aiExplanation: 'Multiple smoke sensors triggered in sequence consistent with fire spread pattern. High confidence due to sensor redundancy.',
+    timeline: [
+      { id: 't1', timestamp: new Date(Date.now() - 12 * 60000), type: 'reported', description: 'Smoke detector triggered on floor 12' },
+      { id: 't2', timestamp: new Date(Date.now() - 11 * 60000), type: 'verified', description: 'AI verified: Multiple sensors confirming' },
+      { id: 't3', timestamp: new Date(Date.now() - 10 * 60000), type: 'dispatched', description: 'Engine 7, Ladder 3, Battalion 2 dispatched' },
+      { id: 't4', timestamp: new Date(Date.now() - 5 * 60000), type: 'updated', description: 'Building evacuation initiated' },
+    ],
+  },
+  {
+    id: '2',
+    title: 'Traffic Collision - Multi-vehicle',
+    type: 'Traffic',
+    severity: 'high',
+    status: 'dispatched',
+    source: 'camera',
+    confidence: 87,
+    location: {
+      lat: 37.7751,
+      lng: -122.4180,
+      address: 'Market St & Van Ness Ave',
+    },
+    description: '3-vehicle collision blocking intersection. Possible injuries reported.',
+    reportedAt: new Date(Date.now() - 8 * 60000),
+    updatedAt: new Date(Date.now() - 1 * 60000),
+    responderEta: 5,
+    assignedResponders: ['Medic 12', 'Engine 1'],
+    aiExplanation: 'Traffic camera detected collision. Vehicle damage assessment suggests moderate impact. Cross-referenced with traffic flow disruption.',
+  },
+  {
+    id: '3',
+    title: 'Medical Emergency - Cardiac',
+    type: 'Medical',
+    severity: 'critical',
+    status: 'dispatched',
+    source: 'citizen',
+    confidence: 78,
+    location: {
+      lat: 37.7899,
+      lng: -122.4020,
+      address: '455 Market St, Suite 1500',
+    },
+    description: 'Adult male, approximately 60 years old, chest pain and difficulty breathing.',
+    reportedAt: new Date(Date.now() - 5 * 60000),
+    updatedAt: new Date(Date.now() - 30000),
+    responderEta: 2,
+    assignedResponders: ['Medic 8'],
+    aiExplanation: 'Citizen report with symptoms consistent with cardiac event. Caller trained in first aid.',
+  },
+  {
+    id: '4',
+    title: 'Water Main Break',
+    type: 'Infrastructure',
+    severity: 'medium',
+    status: 'verified',
+    source: 'sensor',
+    confidence: 92,
+    location: {
+      lat: 37.7695,
+      lng: -122.4284,
+      address: 'Hayes St & Gough St',
+    },
+    description: 'Pressure drop detected. Visible water flooding street.',
+    reportedAt: new Date(Date.now() - 22 * 60000),
+    updatedAt: new Date(Date.now() - 15 * 60000),
+    aiExplanation: 'Pressure sensors detected significant drop. Pattern consistent with main line rupture.',
+  },
+  {
+    id: '5',
+    title: 'Suspicious Package Report',
+    type: 'Security',
+    severity: 'medium',
+    status: 'pending',
+    source: 'citizen',
+    confidence: 45,
+    location: {
+      lat: 37.7879,
+      lng: -122.4075,
+      address: 'Montgomery BART Station',
+    },
+    description: 'Unattended backpack reported near fare gates.',
+    reportedAt: new Date(Date.now() - 4 * 60000),
+    updatedAt: new Date(Date.now() - 4 * 60000),
+    aiExplanation: 'Single citizen report. No corroborating sensor data. Moderate confidence pending verification.',
+  },
+  {
+    id: '6',
+    title: 'Noise Complaint - Construction',
+    type: 'Noise',
+    severity: 'low',
+    status: 'pending',
+    source: 'citizen',
+    confidence: 65,
+    location: {
+      lat: 37.7820,
+      lng: -122.4150,
+      address: '888 Brannan St',
+    },
+    description: 'Construction noise outside permitted hours.',
+    reportedAt: new Date(Date.now() - 45 * 60000),
+    updatedAt: new Date(Date.now() - 45 * 60000),
+    aiExplanation: 'Citizen report verified against construction permit database. Site has valid permit for daytime hours only.',
+  },
+];
+
+export function getIncidentsBySeverity(severity: string) {
+  return mockIncidents.filter((i) => i.severity === severity);
+}
+
+export function getActiveIncidents() {
+  return mockIncidents.filter((i) => i.status !== 'resolved' && i.status !== 'false_positive');
+}
