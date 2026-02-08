@@ -157,3 +157,24 @@
     opacity: 1;
   }
 }
+.incident-marker {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid white;
+  box-shadow: 0 0 0 4px rgba(0,0,0,0.08);
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.incident-marker:hover {
+  transform: scale(1.3);
+}
+
+.responder-marker {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid white;
+  box-shadow: 0 0 0 3px rgba(0,0,0,0.12);
+}

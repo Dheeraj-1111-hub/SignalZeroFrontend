@@ -3,15 +3,24 @@ import { createContext, useContext, useEffect, useState } from "react";
 import * as auth from "@/lib/auth.api";
 import { apiFetch, setAccessToken } from "@/lib/api";
 
-interface User {
+export interface User {
   id: string;
   email: string;
   role: "CITIZEN" | "OPERATOR" | "ADMIN";
+  name?: string;
+  city?: string;
+}
+
+interface RegisterPayload {
+  email: string;
+  password: string;
+  city: string;
 }
 
 interface AuthContextType {
   user: User | null;
   login: (email: string, password: string) => Promise<User>;
+  register: (payload: RegisterPayload) => Promise<User>;
   logout: () => Promise<void>;
 }
 
@@ -21,37 +30,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
-  /**
-   * 🔁 REHYDRATE SESSION ON PAGE REFRESH
-   */
+  /* ================= SESSION REHYDRATION ================= */
   useEffect(() => {
     let mounted = true;
 
     async function init() {
       try {
-        // 1️⃣ Ask backend to refresh token using httpOnly cookie
-        const refreshRes = await fetch(
-          `${import.meta.env.VITE_API_BASE_URL}/auth/refresh`,
+        const res = await fetch(
+          `${import.meta.env.VITE_API_BASE_URL}/api/auth/refresh`,
           {
             method: "POST",
             credentials: "include",
           }
         );
 
-        if (!refreshRes.ok) throw new Error("Refresh failed");
+        if (!res.ok) throw new Error("Refresh failed");
 
-        // 2️⃣ Store access token in memory
-        const { accessToken } = await refreshRes.json();
+        const { accessToken } = await res.json();
         setAccessToken(accessToken);
 
-        // 3️⃣ Fetch current user (now WITH Authorization header)
         const me = await apiFetch<User>("/auth/me");
-
-        if (mounted) {
-          setUser(me);
-        }
-      } catch (err) {
-        console.warn("Auth rehydration failed");
+        if (mounted) setUser(me);
+      } catch {
         setAccessToken(null);
         if (mounted) setUser(null);
       } finally {
@@ -60,35 +60,36 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     init();
-
     return () => {
       mounted = false;
     };
   }, []);
 
-  /**
-   * 🔐 LOGIN
-   */
+  /* ================= LOGIN ================= */
   async function login(email: string, password: string) {
     const user = await auth.login(email, password);
     setUser(user);
     return user;
   }
 
-  /**
-   * 🚪 LOGOUT
-   */
+  /* ================= REGISTER ================= */
+  async function register(payload: RegisterPayload) {
+    const user = await auth.register(payload);
+    setUser(user);
+    return user;
+  }
+
+  /* ================= LOGOUT ================= */
   async function logout() {
     await auth.logout();
     setAccessToken(null);
     setUser(null);
   }
 
-  // ⏳ Prevent rendering until auth check finishes
   if (loading) return null;
 
   return (
-    <AuthContext.Provider value={{ user, login, logout }}>
+    <AuthContext.Provider value={{ user, login, register, logout }}>
       {children}
     </AuthContext.Provider>
   );

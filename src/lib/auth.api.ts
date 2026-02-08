@@ -1,9 +1,11 @@
-// src/lib/auth.api.ts
 import { apiFetch, setAccessToken } from "./api";
 
+/* =====================================================
+   🔐 LOGIN
+   ===================================================== */
 export async function login(email: string, password: string) {
   const res = await fetch(
-    `${import.meta.env.VITE_API_BASE_URL}/auth/login`,
+    `${import.meta.env.VITE_API_BASE_URL}/api/auth/login`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -19,17 +21,33 @@ export async function login(email: string, password: string) {
 
   const data = await res.json();
 
-  // 🔥 THIS WAS MISSING
+  // ✅ Store access token in memory
   setAccessToken(data.accessToken);
 
   return data.user;
 }
 
+/* =====================================================
+   🚪 LOGOUT
+   ===================================================== */
 export async function logout() {
-  await fetch(`${import.meta.env.VITE_API_BASE_URL}/auth/logout`, {
-    method: "POST",
-    credentials: "include",
-  });
+  await fetch(
+    `${import.meta.env.VITE_API_BASE_URL}/api/auth/logout`,
+    {
+      method: "POST",
+      credentials: "include",
+    }
+  );
 
   setAccessToken(null);
+}
+
+/* =====================================================
+   📝 REGISTER
+   ===================================================== */
+export function register(payload: any) {
+  return apiFetch("/auth/register", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
 }

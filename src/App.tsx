@@ -8,6 +8,8 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 
 import { AuthProvider } from "@/context/AuthContext";
 import { RoleProvider } from "@/context/RoleContext";
+import { SidebarProvider } from "@/context/SidebarContext"; // ✅ ADD THIS
+
 import { RequireAuth } from "@/components/auth/RequireAuth";
 import { RequireRole } from "@/components/auth/RequireRole";
 
@@ -39,85 +41,81 @@ export default function App() {
         <Toaster />
         <Sonner />
 
-        {/* 🔐 AUTH CONTEXT MUST WRAP EVERYTHING */}
         <AuthProvider>
           <RoleProvider>
-            <BrowserRouter>
-              <Routes>
+            <SidebarProvider> {/* ✅ REQUIRED */}
+              <BrowserRouter>
+                <Routes>
 
-                {/* ===== AUTH (PUBLIC) ===== */}
-                <Route path="/login" element={<AuthSelectRole />} />
-                <Route path="/login/citizen" element={<CitizenLogin />} />
-                <Route path="/login/authority" element={<AuthorityLogin />} />
-                <Route path="/register" element={<RegisterCitizen />} />
+                  {/* PUBLIC */}
+                  <Route path="/login" element={<AuthSelectRole />} />
+                  <Route path="/login/citizen" element={<CitizenLogin />} />
+                  <Route path="/login/authority" element={<AuthorityLogin />} />
+                  <Route path="/register" element={<RegisterCitizen />} />
 
-                {/* ===== PROTECTED APP ===== */}
-                <Route
-                  path="/"
-                  element={
-                    <RequireAuth>
-                      <MainLayout />
-                    </RequireAuth>
-                  }
-                >
-                  {/* COMMON */}
-                  <Route index element={<LiveIncidents />} />
-                  <Route path="report" element={<ReportIncident />} />
-                  <Route path="settings" element={<SettingsPage />} />
-
-                  {/* OPERATOR + ADMIN */}
+                  {/* PROTECTED */}
                   <Route
-                    path="verification"
+                    path="/"
                     element={
-                      <RequireRole roles={["OPERATOR", "ADMIN"]}>
-                        <VerificationCenter />
-                      </RequireRole>
+                      <RequireAuth>
+                        <MainLayout />
+                      </RequireAuth>
                     }
-                  />
+                  >
+                    <Route index element={<LiveIncidents />} />
+                    <Route path="report" element={<ReportIncident />} />
+                    <Route path="settings" element={<SettingsPage />} />
 
-                  <Route
-                    path="routing"
-                    element={
-                      <RequireRole roles={["OPERATOR", "ADMIN"]}>
-                        <PriorityRouting />
-                      </RequireRole>
-                    }
-                  />
+                    <Route
+                      path="verification"
+                      element={
+                        <RequireRole roles={["OPERATOR", "ADMIN"]}>
+                          <VerificationCenter />
+                        </RequireRole>
+                      }
+                    />
 
-                  <Route
-                    path="responder"
-                    element={
-                      <RequireRole roles={["OPERATOR", "ADMIN"]}>
-                        <ResponderConsole />
-                      </RequireRole>
-                    }
-                  />
+                    <Route
+                      path="routing"
+                      element={
+                        <RequireRole roles={["OPERATOR", "ADMIN"]}>
+                          <PriorityRouting />
+                        </RequireRole>
+                      }
+                    />
 
-                  {/* ADMIN ONLY */}
-                  <Route
-                    path="analytics"
-                    element={
-                      <RequireRole roles={["ADMIN"]}>
-                        <Analytics />
-                      </RequireRole>
-                    }
-                  />
+                    <Route
+                      path="responder"
+                      element={
+                        <RequireRole roles={["OPERATOR", "ADMIN"]}>
+                          <ResponderConsole />
+                        </RequireRole>
+                      }
+                    />
 
-                  <Route
-                    path="health"
-                    element={
-                      <RequireRole roles={["ADMIN"]}>
-                        <SystemHealth />
-                      </RequireRole>
-                    }
-                  />
-                </Route>
+                    <Route
+                      path="analytics"
+                      element={
+                        <RequireRole roles={["ADMIN"]}>
+                          <Analytics />
+                        </RequireRole>
+                      }
+                    />
 
-                {/* FALLBACK */}
-                <Route path="*" element={<NotFound />} />
+                    <Route
+                      path="health"
+                      element={
+                        <RequireRole roles={["ADMIN"]}>
+                          <SystemHealth />
+                        </RequireRole>
+                      }
+                    />
+                  </Route>
 
-              </Routes>
-            </BrowserRouter>
+                  <Route path="*" element={<NotFound />} />
+                </Routes>
+              </BrowserRouter>
+            </SidebarProvider>
           </RoleProvider>
         </AuthProvider>
       </TooltipProvider>

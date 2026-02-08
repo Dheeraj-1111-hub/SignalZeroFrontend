@@ -6,35 +6,37 @@ import { IncidentDrawer } from "@/components/incidents/IncidentDrawer";
 import { fetchIncidents } from "@/lib/incidents.api";
 import { normalizeIncident } from "@/lib/normalizeIncident";
 import { socket } from "@/lib/socket";
+import { motion, AnimatePresence } from "framer-motion";
+import { List } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 export default function LiveIncidents() {
   const [incidents, setIncidents] = useState<Incident[]>([]);
-  const [selectedIncidentId, setSelectedIncidentId] = useState<string | null>(
-    null
-  );
+  const [selectedIncidentId, setSelectedIncidentId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  /* ---------- INITIAL LOAD ---------- */
+  /* ---------------- INITIAL LOAD ---------------- */
   useEffect(() => {
-  fetchIncidents()
-    .then((data) =>
-      setIncidents(
-        data.map(normalizeIncident).filter(i => i.status !== "RESOLVED")
+    fetchIncidents()
+      .then((data) =>
+        setIncidents(
+          data
+            .map(normalizeIncident)
+            .filter((i) => i.status !== "RESOLVED")
+        )
       )
-    )
-    .catch((err) => {
-      if (err.message.includes("401")) {
-        setError("Session expired. Please login again.");
-      } else {
-        setError("Failed to load live incidents");
-      }
-    })
-    .finally(() => setLoading(false));
-}, []);
+      .catch((err) => {
+        if (err.message?.includes("401")) {
+          setError("Session expired. Please login again.");
+        } else {
+          setError("Failed to load live incidents");
+        }
+      })
+      .finally(() => setLoading(false));
+  }, []);
 
-
-  /* ---------- REALTIME EVENTS ---------- */
+  /* ---------------- REALTIME ---------------- */
   useEffect(() => {
     function upsert(raw: any) {
       const updated = normalizeIncident(raw);
@@ -56,6 +58,10 @@ export default function LiveIncidents() {
     };
   }, []);
 
+  /* ---------------- MOBILE FEED STATE ---------------- */
+  const [mobileFeedOpen, setMobileFeedOpen] = useState(false);
+
+  /* ---------------- STATES ---------------- */
   if (loading) {
     return (
       <div className="h-[calc(100vh-3.5rem)] flex items-center justify-center text-muted-foreground">
@@ -66,15 +72,16 @@ export default function LiveIncidents() {
 
   if (error) {
     return (
-      <div className="h-[calc(100vh-3.5rem)] flex items-center justify-center text-red-500">
+      <div className="h-[calc(100vh-3.5rem)] flex items-center justify-center text-critical">
         {error}
       </div>
     );
   }
 
   return (
-    <div className="h-[calc(100vh-3.5rem)] flex">
-      <div className="flex-1 relative">
+    <div className="relative h-[calc(100vh-3.5rem)] overflow-hidden">
+      {/* ================= MAP ================= */}
+      <div className="absolute inset-0 z-0">
         <IncidentMap
           incidents={incidents}
           selectedIncidentId={selectedIncidentId}
@@ -82,7 +89,8 @@ export default function LiveIncidents() {
         />
       </div>
 
-      <div className="w-[380px] flex-shrink-0 border-l">
+      {/* ================= DESKTOP FEED ================= */}
+      <div className="hidden md:block absolute right-0 top-0 bottom-0 w-[380px] z-10 bg-card border-l shadow-lg">
         <IncidentFeed
           incidents={incidents}
           selectedIncidentId={selectedIncidentId}
@@ -90,6 +98,56 @@ export default function LiveIncidents() {
         />
       </div>
 
+      {/* ================= MOBILE FEED BUTTON ================= */}
+      <div className="md:hidden absolute bottom-4 right-4 z-20">
+        <Button
+          size="icon"
+          className="h-12 w-12 rounded-full shadow-xl"
+          onClick={() => setMobileFeedOpen(true)}
+        >
+          <List className="h-5 w-5" />
+        </Button>
+      </div>
+
+      {/* ================= MOBILE FEED SHEET ================= */}
+      <AnimatePresence>
+        {mobileFeedOpen && (
+          <>
+            {/* Overlay */}
+            <motion.div
+              className="fixed inset-0 bg-black/40 z-30"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setMobileFeedOpen(false)}
+            />
+
+            {/* Bottom Sheet */}
+            <motion.div
+              className="fixed left-0 right-0 bottom-0 h-[70%] bg-card z-40 rounded-t-2xl shadow-2xl overflow-hidden"
+              initial={{ y: "100%" }}
+              animate={{ y: 0 }}
+              exit={{ y: "100%" }}
+              transition={{ type: "spring", damping: 30, stiffness: 300 }}
+            >
+              <div className="h-10 flex items-center justify-center border-b">
+                <div className="h-1.5 w-10 rounded-full bg-muted" />
+              </div>
+
+              <IncidentFeed
+                incidents={incidents}
+                selectedIncidentId={selectedIncidentId}
+                onSelectIncident={(i) => {
+                  setSelectedIncidentId(i.id);
+                  setMobileFeedOpen(false);
+                }}
+              />
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
+
+      {/* ================= INCIDENT DRAWER ================= */}
       <IncidentDrawer
         incidentId={selectedIncidentId}
         onClose={() => setSelectedIncidentId(null)}

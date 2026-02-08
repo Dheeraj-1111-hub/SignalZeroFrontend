@@ -15,9 +15,20 @@ import {
 import { cn } from "@/lib/utils";
 import { fetchAnalytics } from "@/lib/analytics.api";
 
+/* ---------------- TYPES ---------------- */
+interface Hotspot {
+  _id: {
+    lat: number;
+    lng: number;
+  };
+  count: number;
+}
+
 export default function Analytics() {
   const [data, setData] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
+  const [selectedHotspot, setSelectedHotspot] =
+    useState<Hotspot | null>(null);
 
   useEffect(() => {
     fetchAnalytics()
@@ -75,7 +86,7 @@ export default function Analytics() {
     },
     {
       label: "System Health",
-      value: data.slaBreaches === 0 ? "OK" : "Attention",
+      value: data.slaBreaches === 0 ? "Operational" : "Attention",
       unit: "",
       trend: "none",
       change: null,
@@ -84,13 +95,24 @@ export default function Analytics() {
   ];
 
   return (
-    <div className="p-6 space-y-6">
-      <h1 className="text-xl font-semibold">Analytics & Insights</h1>
+    <div className="p-6 space-y-8">
+      {/* ---------------- HEADER ---------------- */}
+      <div className="space-y-1">
+        <h1 className="text-2xl font-semibold tracking-tight">
+          Analytics & Insights
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          Real-time system performance and incident trends
+        </p>
+      </div>
 
-      {/* METRICS */}
-      <div className="grid grid-cols-4 gap-4">
+      {/* ---------------- METRICS ---------------- */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {metrics.map((m) => (
-          <Card key={m.label}>
+          <Card
+            key={m.label}
+            className="border border-border/60 shadow-sm"
+          >
             <CardHeader className="pb-2">
               <CardTitle className="text-sm text-muted-foreground">
                 {m.label}
@@ -99,7 +121,9 @@ export default function Analytics() {
             <CardContent>
               <div className="flex justify-between items-end">
                 <div>
-                  <span className="text-3xl font-bold">{m.value}</span>
+                  <span className="text-3xl font-semibold">
+                    {m.value}
+                  </span>
                   <span className="ml-1 text-muted-foreground">
                     {m.unit}
                   </span>
@@ -128,42 +152,47 @@ export default function Analytics() {
         ))}
       </div>
 
-      {/* HEATMAP */}
-      <Card>
+      {/* ---------------- HOTSPOTS ---------------- */}
+      <Card className="border border-border/60">
         <CardHeader>
-          <CardTitle className="flex gap-2 text-sm">
+          <CardTitle className="flex gap-2 text-sm font-medium">
             <MapPin className="h-4 w-4" />
             Incident Hotspots
           </CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-3">
           {data.heatmap.length === 0 ? (
             <p className="text-sm text-muted-foreground">
               No hotspot data yet.
             </p>
           ) : (
-            data.heatmap.map((h: any, i: number) => (
-              <div
+            data.heatmap.map((h: Hotspot, i: number) => (
+              <button
                 key={i}
-                className="flex justify-between text-sm"
+                onClick={() => setSelectedHotspot(h)}
+                className={cn(
+                  "w-full flex justify-between items-center rounded-md px-3 py-2 text-sm border transition",
+                  selectedHotspot === h
+                    ? "border-primary bg-primary/5"
+                    : "border-border hover:bg-muted/40"
+                )}
               >
-                <span>
-                  {h._id.lat.toFixed(3)},{" "}
-                  {h._id.lng.toFixed(3)}
+                <span className="font-mono text-xs">
+                  {h._id.lat.toFixed(3)}, {h._id.lng.toFixed(3)}
                 </span>
                 <span className="font-medium">
                   {h.count}
                 </span>
-              </div>
+              </button>
             ))
           )}
         </CardContent>
       </Card>
 
-      {/* SLA */}
-      <Card>
+      {/* ---------------- SLA ---------------- */}
+      <Card className="border border-border/60">
         <CardHeader>
-          <CardTitle className="flex gap-2 text-sm">
+          <CardTitle className="flex gap-2 text-sm font-medium">
             <Target className="h-4 w-4" />
             SLA Monitoring
           </CardTitle>
@@ -181,6 +210,16 @@ export default function Analytics() {
           </strong>
         </CardContent>
       </Card>
+
+      {/* ---------------- MAP ---------------- */}
+      {selectedHotspot && (
+        <MapView
+          focusLocation={{
+            lat: selectedHotspot._id.lat,
+            lng: selectedHotspot._id.lng,
+          }}
+        />
+      )}
     </div>
   );
 }

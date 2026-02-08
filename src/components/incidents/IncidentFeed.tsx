@@ -1,10 +1,15 @@
-import { useState } from 'react';
-import { Filter, RefreshCw } from 'lucide-react';
-import { Incident, Severity } from '@/types/incident';
-import { IncidentCard } from './IncidentCard';
-import { ScrollArea } from '@/components/ui/scroll-area';
-import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
+// src/components/incidents/IncidentFeed.tsx
+import { useState } from "react";
+import {
+  Filter,
+  RefreshCw,
+  AlertTriangle,
+} from "lucide-react";
+import { Incident, Severity } from "@/types/incident";
+import { IncidentCard } from "./IncidentCard";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 interface IncidentFeedProps {
   incidents: Incident[];
@@ -12,58 +17,87 @@ interface IncidentFeedProps {
   onSelectIncident: (incident: Incident) => void;
 }
 
-const severityFilters: { value: Severity | 'all'; label: string }[] = [
-  { value: 'all', label: 'All' },
-  { value: 'critical', label: 'Critical' },
-  { value: 'high', label: 'High' },
-  { value: 'medium', label: 'Medium' },
-  { value: 'low', label: 'Low' },
+const severityFilters: {
+  value: Severity | "all";
+  label: string;
+  tone?: string;
+}[] = [
+  { value: "all", label: "All" },
+  { value: "critical", label: "Critical", tone: "text-critical" },
+  { value: "high", label: "High", tone: "text-high" },
+  { value: "medium", label: "Medium", tone: "text-warning" },
+  { value: "low", label: "Low", tone: "text-secondary" },
 ];
 
-export function IncidentFeed({ incidents, selectedIncidentId, onSelectIncident }: IncidentFeedProps) {
-  const [filter, setFilter] = useState<Severity | 'all'>('all');
+export function IncidentFeed({
+  incidents,
+  selectedIncidentId,
+  onSelectIncident,
+}: IncidentFeedProps) {
+  const [filter, setFilter] =
+    useState<Severity | "all">("all");
 
-  const filteredIncidents = filter === 'all'
-    ? incidents
-    : incidents.filter((i) => i.severity === filter);
+  /* ================= FILTER ================= */
+  const filtered =
+    filter === "all"
+      ? incidents
+      : incidents.filter((i) => i.severity === filter);
 
-  // Sort by severity and time
-  const sortedIncidents = [...filteredIncidents].sort((a, b) => {
-    const severityOrder = { critical: 0, high: 1, medium: 2, low: 3 };
-    const severityDiff = severityOrder[a.severity] - severityOrder[b.severity];
+  /* ================= SORT ================= */
+  const sorted = [...filtered].sort((a, b) => {
+    const order = {
+      critical: 0,
+      high: 1,
+      medium: 2,
+      low: 3,
+    };
+    const severityDiff =
+      order[a.severity] - order[b.severity];
     if (severityDiff !== 0) return severityDiff;
-    return (
-  new Date(b.reportedAt).getTime() -
-  new Date(a.reportedAt).getTime()
-);
 
+    return (
+      new Date(b.reportedAt).getTime() -
+      new Date(a.reportedAt).getTime()
+    );
   });
 
   return (
-    <div className="h-full flex flex-col bg-card border-l border-border">
-      {/* Header */}
-      <div className="p-4 border-b border-border">
-        <div className="flex items-center justify-between mb-3">
+    <aside className="h-full w-full sm:w-[360px] bg-card border-l border-border flex flex-col">
+      {/* ================= HEADER ================= */}
+      <div className="p-4 border-b border-border space-y-4">
+        <div className="flex items-start justify-between">
           <div>
-            <h2 className="text-sm font-semibold text-foreground">Live Incidents</h2>
-            <p className="text-xs text-muted-foreground">{sortedIncidents.length} active</p>
+            <h2 className="text-sm font-semibold tracking-tight">
+              Live Incidents
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              {sorted.length} active
+            </p>
           </div>
-          <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
+
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8"
+            aria-label="Refresh incidents"
+          >
             <RefreshCw className="h-4 w-4" />
           </Button>
         </div>
 
-        {/* Filter tabs */}
-        <div className="flex gap-1">
+        {/* ================= FILTER TABS ================= */}
+        <div className="flex flex-wrap gap-1">
           {severityFilters.map((f) => (
             <button
               key={f.value}
               onClick={() => setFilter(f.value)}
               className={cn(
-                'px-2.5 py-1 text-xs font-medium rounded-md transition-colors',
+                "px-3 py-1 text-xs font-medium rounded-md transition-all",
+                "border border-transparent",
                 filter === f.value
-                  ? 'bg-primary text-primary-foreground'
-                  : 'text-muted-foreground hover:bg-muted'
+                  ? "bg-primary text-primary-foreground shadow-sm"
+                  : "text-muted-foreground hover:bg-muted",
+                f.tone && filter === f.value && f.tone
               )}
             >
               {f.label}
@@ -72,24 +106,33 @@ export function IncidentFeed({ incidents, selectedIncidentId, onSelectIncident }
         </div>
       </div>
 
-      {/* Incident List */}
+      {/* ================= LIST ================= */}
       <ScrollArea className="flex-1">
-        {sortedIncidents.length === 0 ? (
-          <div className="p-8 text-center">
-            <Filter className="h-8 w-8 text-muted-foreground mx-auto mb-2" />
-            <p className="text-sm text-muted-foreground">No incidents match filter</p>
+        {sorted.length === 0 ? (
+          <div className="h-full flex flex-col items-center justify-center p-8 text-center">
+            <AlertTriangle className="h-8 w-8 text-muted-foreground mb-3" />
+            <p className="text-sm font-medium">
+              No incidents found
+            </p>
+            <p className="text-xs text-muted-foreground mt-1">
+              Try adjusting the severity filter
+            </p>
           </div>
         ) : (
-          sortedIncidents.map((incident) => (
-            <IncidentCard
-              key={incident.id}
-              incident={incident}
-              isSelected={incident.id === selectedIncidentId}
-              onClick={() => onSelectIncident(incident)}
-            />
-          ))
+          <div className="divide-y divide-border">
+            {sorted.map((incident) => (
+              <IncidentCard
+                key={incident.id}
+                incident={incident}
+                isSelected={
+                  incident.id === selectedIncidentId
+                }
+                onClick={() => onSelectIncident(incident)}
+              />
+            ))}
+          </div>
         )}
       </ScrollArea>
-    </div>
+    </aside>
   );
 }
