@@ -1,6 +1,12 @@
+// src/lib/socket.ts
+
 import { io } from "socket.io-client";
 
-const SOCKET_URL = import.meta.env.VITE_API_BASE_URL.replace("/api", "");
+const RAW_API_BASE =
+  import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
+
+// Remove trailing `/api` if present
+const SOCKET_URL = RAW_API_BASE.replace(/\/api$/, "");
 
 const user = JSON.parse(localStorage.getItem("auth") || "{}");
 
